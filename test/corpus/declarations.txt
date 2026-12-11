@@ -298,3 +298,210 @@ enum class Color2(val rgb: Int) {
         (function_value_parameters)
         (function_body
           (identifier))))))
+
+==============================
+Context Parameters on Declarations
+==============================
+
+context(x: String)
+fun f(): Int = 1
+
+context(_: CoroutineContext)
+fun withCtx() {}
+
+context(a: Int, b: String,)
+val p: Int
+  get() = a
+
+context(Scope) class C
+
+---
+
+(source_file
+  (function_declaration
+    (context_parameters
+      (parameter
+        (identifier)
+        (user_type
+          (identifier))))
+    (identifier)
+    (function_value_parameters)
+    (user_type
+      (identifier))
+    (function_body
+      (number_literal)))
+  (function_declaration
+    (context_parameters
+      (parameter
+        (identifier)
+        (user_type
+          (identifier))))
+    (identifier)
+    (function_value_parameters)
+    (function_body
+      (block)))
+  (property_declaration
+    (context_parameters
+      (parameter
+        (identifier)
+        (user_type
+          (identifier)))
+      (parameter
+        (identifier)
+        (user_type
+          (identifier))))
+    (variable_declaration
+      (identifier)
+      (user_type
+        (identifier)))
+    (getter
+      (function_body
+        (identifier))))
+  (class_declaration
+    (context_parameters
+      (user_type
+        (identifier)))
+    (identifier)))
+
+==============================
+Context Parameters with Declaration Annotations
+==============================
+
+@Anno
+context(x: String)
+fun annotated() {}
+
+@Anno
+context(Scope) class C
+
+@Anno
+context(x: String)
+val p: Int
+
+---
+
+(source_file
+  (function_declaration
+    (modifiers
+      (annotation
+        (user_type
+          (identifier))))
+    (context_parameters
+      (parameter
+        (identifier)
+        (user_type
+          (identifier))))
+    (identifier)
+    (function_value_parameters)
+    (function_body
+      (block)))
+  (class_declaration
+    (modifiers
+      (annotation
+        (user_type
+          (identifier))))
+    (context_parameters
+      (user_type
+        (identifier)))
+    (identifier))
+  (property_declaration
+    (modifiers
+      (annotation
+        (user_type
+          (identifier))))
+    (context_parameters
+      (parameter
+        (identifier)
+        (user_type
+          (identifier))))
+    (variable_declaration
+      (identifier)
+      (user_type
+        (identifier)))))
+
+==============================
+Context Parameters with Annotations on Named Parameters
+==============================
+
+context(@Anno x: String)
+fun annotatedParameter() {}
+
+---
+
+(source_file
+  (function_declaration
+    (context_parameters
+      (parameter_modifiers
+        (annotation
+          (user_type
+            (identifier))))
+      (parameter
+        (identifier)
+        (user_type
+          (identifier))))
+    (identifier)
+    (function_value_parameters)
+    (function_body
+      (block))))
+
+==============================
+Context Parameters in Function Types
+==============================
+
+fun g(block: context(String, Int) () -> Unit) {}
+
+---
+
+(source_file
+  (function_declaration
+    (identifier)
+    (function_value_parameters
+      (parameter
+        (identifier)
+        (function_type
+          (context_parameters
+            (user_type
+              (identifier))
+            (user_type
+              (identifier)))
+          (function_type_parameters)
+          (user_type
+            (identifier)))))
+    (function_body
+      (block))))
+
+==============================
+Context Receiver in Parenthesized Function Type
+==============================
+
+class S
+fun <R> g(b: (context(S) () -> R)): R = null as R
+
+---
+
+(source_file
+  (class_declaration
+    (identifier))
+  (function_declaration
+    (type_parameters
+      (type_parameter
+        (identifier)))
+    (identifier)
+    (function_value_parameters
+      (parameter
+        (identifier)
+        (parenthesized_type
+          (function_type
+            (context_parameters
+              (user_type
+                (identifier)))
+            (function_type_parameters)
+            (user_type
+              (identifier))))))
+    (user_type
+      (identifier))
+    (function_body
+      (as_expression
+        (identifier)
+        (user_type
+          (identifier))))))

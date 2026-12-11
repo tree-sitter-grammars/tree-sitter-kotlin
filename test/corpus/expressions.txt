@@ -116,6 +116,12 @@ expect + 2
 val a = expect
 val constructor = 1
 val operator = Operator()
+val context = 1
+context(1)
+
+val foo = "foo"
+context(foo)
+val result = 1
 
 ---
 
@@ -136,7 +142,30 @@ val operator = Operator()
       (identifier))
     (call_expression
       (identifier)
-      (value_arguments))))
+      (value_arguments)))
+  (property_declaration
+    (variable_declaration
+      (identifier))
+    (number_literal))
+  (call_expression
+    (identifier)
+    (value_arguments
+      (value_argument
+        (number_literal))))
+  (property_declaration
+    (variable_declaration
+      (identifier))
+    (string_literal
+      (string_content)))
+  (call_expression
+    (identifier)
+    (value_arguments
+      (value_argument
+        (identifier))))
+  (property_declaration
+    (variable_declaration
+      (identifier))
+    (number_literal)))
 
 ==========================
 Comments and Strings

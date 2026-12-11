@@ -63,6 +63,10 @@ module.exports = grammar({
     [$.non_nullable_type],
     [$.function_type],
     [$._receiver_type],
+    [$.context_parameters, $._reserved_identifier],
+    [$.context_parameters, $._named_context_parameters, $._reserved_identifier],
+    [$._named_context_parameters, $.context_parameters],
+    [$.modifiers, $.type_modifiers],
   ],
 
   extras: $ => [
@@ -155,7 +159,7 @@ module.exports = grammar({
     ),
 
     class_declaration: $ => prec.right(seq(
-      optional($.modifiers),
+      declarationModifiers($, $.context_parameters),
       choice('class', seq(optional('fun'), 'interface')),
       field('name', $.identifier),
       optional($.type_parameters),
@@ -174,7 +178,7 @@ module.exports = grammar({
     )),
 
     property_declaration: $ => prec.right(seq(
-      optional($.modifiers),
+      declarationModifiers($, alias($._named_context_parameters, $.context_parameters)),
       choice('val', 'var'),
       optional($.type_parameters),
       optional(seq($._receiver_type, optional('.'))),
@@ -189,6 +193,22 @@ module.exports = grammar({
         seq($.getter, optional($.setter)),
         seq($.setter, optional($.getter)),
       )),
+    )),
+
+    _named_context_parameters: $ => prec.dynamic(2, seq(
+      'context',
+      '(',
+      commaSep1(seq(optional($.parameter_modifiers), $.parameter)),
+      optional(','),
+      ')',
+    )),
+
+    context_parameters: $ => prec.dynamic(2, seq(
+      'context',
+      '(',
+      commaSep1(choice(seq(optional($.parameter_modifiers), $.parameter), $.type)),
+      optional(','),
+      ')',
     )),
 
     type_alias: $ => prec.right(seq(
@@ -265,7 +285,7 @@ module.exports = grammar({
     constructor_invocation: $ => seq($.type, $.value_arguments),
 
     function_declaration: $ => prec.right(1, seq(
-      optional($.modifiers),
+      declarationModifiers($, alias($._named_context_parameters, $.context_parameters)),
       'fun',
       optional($.type_parameters),
       optional(seq($._receiver_type, optional('.'))),
@@ -593,6 +613,7 @@ module.exports = grammar({
 
     function_type: $ => seq(
       optional($.type_modifiers),
+      optional($.context_parameters),
       optional(seq($._receiver_type, '.')),
       $.function_type_parameters,
       '->',
@@ -1059,6 +1080,7 @@ module.exports = grammar({
         'set',
         'operator',
         'value',
+        'context',
       ),
       $.identifier,
     )),
@@ -1116,6 +1138,21 @@ function commaSep(rule) {
  */
 function commaSep1(rule) {
   return seq(rule, repeat(seq(',', rule)));
+}
+
+/**
+ * Creates a rule to match declaration modifiers before and/or after a context clause
+ *
+ * @param {GrammarSymbols<string>} $
+ * @param {RuleOrLiteral} contextRule
+ *
+ * @returns {ChoiceRule}
+ */
+function declarationModifiers($, contextRule) {
+  return optional(choice(
+    seq($.modifiers, optional(seq(contextRule, optional($.modifiers)))),
+    seq(contextRule, optional($.modifiers)),
+  ));
 }
 
 /**
