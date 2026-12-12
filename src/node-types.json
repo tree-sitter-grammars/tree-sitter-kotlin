@@ -8,10 +8,6 @@
         "named": true
       },
       {
-        "type": "class_declaration",
-        "named": true
-      },
-      {
         "type": "companion_object",
         "named": true
       },
@@ -691,10 +687,6 @@
       "types": [
         {
           "type": "class_body",
-          "named": true
-        },
-        {
-          "type": "context_parameters",
           "named": true
         },
         {
@@ -2014,10 +2006,6 @@
       "multiple": true,
       "required": false,
       "types": [
-        {
-          "type": "class_declaration",
-          "named": true
-        },
         {
           "type": "file_annotation",
           "named": true

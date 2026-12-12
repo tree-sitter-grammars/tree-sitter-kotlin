@@ -313,8 +313,6 @@ context(a: Int, b: String,)
 val p: Int
   get() = a
 
-context(Scope) class C
-
 ---
 
 (source_file
@@ -356,12 +354,7 @@ context(Scope) class C
         (identifier)))
     (getter
       (function_body
-        (identifier))))
-  (class_declaration
-    (context_parameters
-      (user_type
-        (identifier)))
-    (identifier)))
+        (identifier)))))
 
 ==============================
 Context Parameters with Declaration Annotations
@@ -370,9 +363,6 @@ Context Parameters with Declaration Annotations
 @Anno
 context(x: String)
 fun annotated() {}
-
-@Anno
-context(Scope) class C
 
 @Anno
 context(x: String)
@@ -395,15 +385,6 @@ val p: Int
     (function_value_parameters)
     (function_body
       (block)))
-  (class_declaration
-    (modifiers
-      (annotation
-        (user_type
-          (identifier))))
-    (context_parameters
-      (user_type
-        (identifier)))
-    (identifier))
   (property_declaration
     (modifiers
       (annotation

@@ -64,6 +64,7 @@ module.exports = grammar({
     [$.function_type],
     [$._receiver_type],
     [$.context_parameters, $._reserved_identifier],
+    [$._named_context_parameters, $._reserved_identifier],
     [$.context_parameters, $._named_context_parameters, $._reserved_identifier],
     [$._named_context_parameters, $.context_parameters],
     [$.modifiers, $.type_modifiers],
@@ -119,7 +120,7 @@ module.exports = grammar({
       repeat($.file_annotation),
       optional($.package_header),
       repeat($.import),
-      repeat(seq(choice($.statement, alias($._legacy_context_class_declaration, $.class_declaration)), $._semi)),
+      repeat(seq($.statement, $._semi)),
     ),
 
     file_annotation: $ => seq(
@@ -159,19 +160,6 @@ module.exports = grammar({
     ),
 
     class_declaration: $ => prec.right(seq(
-      declarationModifiers($, alias($._named_context_parameters, $.context_parameters)),
-      choice('class', seq(optional('fun'), 'interface')),
-      field('name', $.identifier),
-      optional($.type_parameters),
-      optional($.primary_constructor),
-      optional(seq(':', $.delegation_specifiers)),
-      optional($.type_constraints),
-      optional(choice($.class_body, $.enum_class_body)),
-    )),
-
-    _legacy_context_class_declaration: $ => prec.right(seq(
-      optional($.modifiers),
-      $.context_parameters,
       optional($.modifiers),
       choice('class', seq(optional('fun'), 'interface')),
       field('name', $.identifier),
@@ -208,21 +196,21 @@ module.exports = grammar({
       )),
     )),
 
-    _named_context_parameters: $ => prec.dynamic(3, seq(
+    _named_context_parameters: $ => seq(
       'context',
       '(',
       commaSep1(seq(optional($.parameter_modifiers), $.parameter)),
       optional(','),
       ')',
-    )),
+    ),
 
-    context_parameters: $ => prec.dynamic(2, seq(
+    context_parameters: $ => seq(
       'context',
       '(',
       commaSep1(choice(seq(optional($.parameter_modifiers), $.parameter), $.type)),
       optional(','),
       ')',
-    )),
+    ),
 
     type_alias: $ => prec.right(seq(
       optional($.modifiers),
@@ -431,7 +419,6 @@ module.exports = grammar({
 
     class_member_declaration: $ => choice(
       $.declaration,
-      alias($._legacy_context_class_declaration, $.class_declaration),
       $.companion_object,
       $.anonymous_initializer,
       $.secondary_constructor,
