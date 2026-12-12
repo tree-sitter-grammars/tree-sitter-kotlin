@@ -2583,7 +2583,7 @@
         },
         {
           "type": "SYMBOL",
-          "name": "identifier"
+          "name": "_identifier"
         },
         {
           "type": "CHOICE",
@@ -6720,6 +6720,10 @@
     [
       "modifiers",
       "type_modifiers"
+    ],
+    [
+      "secondary_constructor",
+      "_reserved_identifier"
     ]
   ],
   "precedences": [

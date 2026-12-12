@@ -68,6 +68,7 @@ module.exports = grammar({
     [$.context_parameters, $._named_context_parameters, $._reserved_identifier],
     [$._named_context_parameters, $.context_parameters],
     [$.modifiers, $.type_modifiers],
+    [$.secondary_constructor, $._reserved_identifier],
   ],
 
   extras: $ => [
@@ -436,7 +437,7 @@ module.exports = grammar({
 
     enum_entry: $ => seq(
       optional($.modifiers),
-      $.identifier,
+      $._identifier,
       optional($.value_arguments),
       optional($.class_body),
     ),

@@ -515,3 +515,62 @@ fun f(foo: String) {
               (identifier))))
         (class_declaration
           (identifier))))))
+
+==============================
+Context as Enum Entry Name
+==============================
+
+enum class E { context }
+enum class E { context(1) }
+enum class E { context { } }
+enum class E { @Anno context }
+enum class E { context, A }
+
+---
+
+(source_file
+  (class_declaration
+    (modifiers
+      (class_modifier))
+    (identifier)
+    (enum_class_body
+      (enum_entry
+        (identifier))))
+  (class_declaration
+    (modifiers
+      (class_modifier))
+    (identifier)
+    (enum_class_body
+      (enum_entry
+        (identifier)
+        (value_arguments
+          (value_argument
+            (number_literal))))))
+  (class_declaration
+    (modifiers
+      (class_modifier))
+    (identifier)
+    (enum_class_body
+      (enum_entry
+        (identifier)
+        (class_body))))
+  (class_declaration
+    (modifiers
+      (class_modifier))
+    (identifier)
+    (enum_class_body
+      (enum_entry
+        (modifiers
+          (annotation
+            (user_type
+              (identifier))))
+        (identifier))))
+  (class_declaration
+    (modifiers
+      (class_modifier))
+    (identifier)
+    (enum_class_body
+      (enum_entry
+        (identifier))
+      (enum_entry
+        (identifier)))))
