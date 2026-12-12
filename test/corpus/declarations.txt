@@ -505,3 +505,32 @@ fun <R> g(b: (context(S) () -> R)): R = null as R
         (identifier)
         (user_type
           (identifier))))))
+
+==============================
+Context Call Before Local Class Declaration
+==============================
+
+fun f(foo: String) {
+    context(foo)
+    class C
+}
+
+---
+
+(source_file
+  (function_declaration
+    (identifier)
+    (function_value_parameters
+      (parameter
+        (identifier)
+        (user_type
+          (identifier))))
+    (function_body
+      (block
+        (call_expression
+          (identifier)
+          (value_arguments
+            (value_argument
+              (identifier))))
+        (class_declaration
+          (identifier))))))
