@@ -8,6 +8,10 @@
         "named": true
       },
       {
+        "type": "class_declaration",
+        "named": true
+      },
+      {
         "type": "companion_object",
         "named": true
       },
@@ -545,43 +549,7 @@
       "required": false,
       "types": [
         {
-          "type": "assignment",
-          "named": true
-        },
-        {
-          "type": "class_declaration",
-          "named": true
-        },
-        {
-          "type": "do_while_statement",
-          "named": true
-        },
-        {
-          "type": "expression",
-          "named": true
-        },
-        {
-          "type": "for_statement",
-          "named": true
-        },
-        {
-          "type": "function_declaration",
-          "named": true
-        },
-        {
-          "type": "object_declaration",
-          "named": true
-        },
-        {
-          "type": "property_declaration",
-          "named": true
-        },
-        {
-          "type": "type_alias",
-          "named": true
-        },
-        {
-          "type": "while_statement",
+          "type": "statement",
           "named": true
         }
       ]
@@ -1480,47 +1448,11 @@
       "required": false,
       "types": [
         {
-          "type": "assignment",
-          "named": true
-        },
-        {
-          "type": "class_declaration",
-          "named": true
-        },
-        {
-          "type": "do_while_statement",
-          "named": true
-        },
-        {
-          "type": "expression",
-          "named": true
-        },
-        {
-          "type": "for_statement",
-          "named": true
-        },
-        {
-          "type": "function_declaration",
-          "named": true
-        },
-        {
           "type": "lambda_parameters",
           "named": true
         },
         {
-          "type": "object_declaration",
-          "named": true
-        },
-        {
-          "type": "property_declaration",
-          "named": true
-        },
-        {
-          "type": "type_alias",
-          "named": true
-        },
-        {
-          "type": "while_statement",
+          "type": "statement",
           "named": true
         }
       ]
@@ -2082,6 +2014,10 @@
       "multiple": true,
       "required": false,
       "types": [
+        {
+          "type": "class_declaration",
+          "named": true
+        },
         {
           "type": "file_annotation",
           "named": true

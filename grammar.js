@@ -119,7 +119,7 @@ module.exports = grammar({
       repeat($.file_annotation),
       optional($.package_header),
       repeat($.import),
-      repeat(seq($.statement, $._semi)),
+      repeat(seq(choice($.statement, alias($._legacy_context_class_declaration, $.class_declaration)), $._semi)),
     ),
 
     file_annotation: $ => seq(
@@ -159,7 +159,7 @@ module.exports = grammar({
     ),
 
     class_declaration: $ => prec.right(seq(
-      declarationModifiers($, $.context_parameters),
+      declarationModifiers($, alias($._named_context_parameters, $.context_parameters)),
       choice('class', seq(optional('fun'), 'interface')),
       field('name', $.identifier),
       optional($.type_parameters),
@@ -169,8 +169,10 @@ module.exports = grammar({
       optional(choice($.class_body, $.enum_class_body)),
     )),
 
-    _local_class_declaration: $ => prec.right(seq(
-      declarationModifiers($, alias($._named_context_parameters, $.context_parameters)),
+    _legacy_context_class_declaration: $ => prec.right(seq(
+      optional($.modifiers),
+      $.context_parameters,
+      optional($.modifiers),
       choice('class', seq(optional('fun'), 'interface')),
       field('name', $.identifier),
       optional($.type_parameters),
@@ -206,7 +208,7 @@ module.exports = grammar({
       )),
     )),
 
-    _named_context_parameters: $ => prec.dynamic(2, seq(
+    _named_context_parameters: $ => prec.dynamic(3, seq(
       'context',
       '(',
       commaSep1(seq(optional($.parameter_modifiers), $.parameter)),
@@ -429,6 +431,7 @@ module.exports = grammar({
 
     class_member_declaration: $ => choice(
       $.declaration,
+      alias($._legacy_context_class_declaration, $.class_declaration),
       $.companion_object,
       $.anonymous_initializer,
       $.secondary_constructor,
@@ -464,26 +467,13 @@ module.exports = grammar({
     ),
 
     _statements: $ => seq(
-      $._block_statement,
-      repeat(seq($._semi, $._block_statement)),
+      $.statement,
+      repeat(seq($._semi, $.statement)),
       optional($._semi),
     ),
 
     statement: $ => choice(
       $.declaration,
-      $.assignment,
-      $.for_statement,
-      $.while_statement,
-      $.do_while_statement,
-      $.expression,
-    ),
-
-    _block_statement: $ => choice(
-      alias($._local_class_declaration, $.class_declaration),
-      $.object_declaration,
-      $.function_declaration,
-      $.property_declaration,
-      $.type_alias,
       $.assignment,
       $.for_statement,
       $.while_statement,
@@ -799,7 +789,7 @@ module.exports = grammar({
     lambda_literal: $ => seq(
       '{',
       optional(seq(optional($.lambda_parameters), '->')),
-      optionalSep1($._block_statement, $._semi),
+      optionalSep1($.statement, $._semi),
       '}',
     ),
 
