@@ -17,12 +17,44 @@ enum TokenType {
     DOLLAR,
 };
 
+// Soft keywords that decide whether a newline before them ends the statement; same order as `KEYWORDS`.
+enum Keyword {
+    KW_ELSE,
+    KW_IN,
+    KW_INSTANCEOF,
+    KW_GET,
+    KW_SET,
+    KW_CONSTRUCTOR,
+    KW_BY,
+    KW_AS,
+    KW_WHERE,
+    KW_NONE,
+};
+
 #define MAX_WORD_SIZE 16
 #define MAX_WORDS 16
+
+static const char KEYWORDS[MAX_WORDS][MAX_WORD_SIZE] = {
+    "else", "in", "instanceof", "get", "set", "constructor", "by", "as", "where",
+};
+
+static const char MODIFIERS[MAX_WORDS][MAX_WORD_SIZE] = {
+    "public",   "private", "protected", "internal",    "abstract", "final",   "open",   "override",
+    "lateinit", "vararg",  "noinline",  "crossinline", "external", "suspend", "inline",
+};
 
 static inline void advance(TSLexer *lexer) { lexer->advance(lexer, false); }
 
 static inline void skip(TSLexer *lexer) { lexer->advance(lexer, true); }
+
+// `lookahead` is 0 both at the end of the input and at a NUL character, so only this tells them apart.
+static inline bool eof(const TSLexer *lexer) { return lexer->eof(lexer); }
+
+static inline void skip_whitespace(TSLexer *lexer) {
+    while (iswspace(lexer->lookahead)) {
+        skip(lexer);
+    }
+}
 
 static bool scan_word(TSLexer *lexer, const char *const word) {
     for (uint8_t i = 0; word[i] != '\0'; i++) {
@@ -34,7 +66,7 @@ static bool scan_word(TSLexer *lexer, const char *const word) {
     return true;
 }
 
-static bool scan_words(TSLexer *lexer, const char words[MAX_WORDS][MAX_WORD_SIZE], char scanned_word[16],
+static bool scan_words(TSLexer *lexer, const char words[MAX_WORDS][MAX_WORD_SIZE], char scanned_word[MAX_WORD_SIZE],
                        uint8_t *index) {
     if (!scanned_word[0]) {
         for (uint8_t i = 0; i < MAX_WORD_SIZE - 1; i++) {
@@ -73,7 +105,7 @@ bool tree_sitter_kotlin_external_scanner_scan(void *payload, TSLexer *lexer, con
     if (valid_symbols[MULTILINE_STRING_CONTENT]) {
         bool did_advance = false;
         lexer->result_symbol = MULTILINE_STRING_CONTENT;
-        while (!lexer->eof(lexer)) {
+        while (!eof(lexer)) {
             switch (lexer->lookahead) {
                 case '$':
                     lexer->mark_end(lexer);
@@ -112,7 +144,7 @@ bool tree_sitter_kotlin_external_scanner_scan(void *payload, TSLexer *lexer, con
         lexer->mark_end(lexer);
         bool saw_newline = false;
         for (;;) {
-            if (lexer->eof(lexer)) {
+            if (eof(lexer)) {
                 return true;
             }
 
@@ -147,9 +179,7 @@ bool tree_sitter_kotlin_external_scanner_scan(void *payload, TSLexer *lexer, con
         }
 
         // Skip whitespace and comments
-        while (iswspace(lexer->lookahead)) {
-            skip(lexer);
-        }
+        skip_whitespace(lexer);
         if (lexer->lookahead == '/') {
             goto comment;
         }
@@ -166,16 +196,12 @@ bool tree_sitter_kotlin_external_scanner_scan(void *payload, TSLexer *lexer, con
                     return false;
                 case 'i':
                     return scan_word(lexer, "import");
-                case ';':
-                    advance(lexer);
-                    lexer->mark_end(lexer);
-                    return true;
                 default:
                     return false;
             }
         }
 
-        char scanned_word[16] = {0};
+        char scanned_word[MAX_WORD_SIZE] = {0};
     _switch:
         switch (lexer->lookahead) {
             case ',':
@@ -190,7 +216,6 @@ bool tree_sitter_kotlin_external_scanner_scan(void *payload, TSLexer *lexer, con
             case '[':
             case '|':
             case '&':
-            case '/':
                 return false;
             // Insert a semicolon before `--` and `++`, but not before binary `+` or `-`.
             // Insert before +/-{float}
@@ -238,39 +263,26 @@ bool tree_sitter_kotlin_external_scanner_scan(void *payload, TSLexer *lexer, con
             case 'c':
             case 'b':
             case 'w':
-                while (scan_words(lexer,
-                                  (const char[16][16]){"public", "private", "protected", "internal", "abstract",
-                                                       "final", "open", "override", "lateinit", "vararg", "noinline",
-                                                       "crossinline", "external", "suspend", "inline"},
-                                  scanned_word, NULL)) {
+                while (scan_words(lexer, MODIFIERS, scanned_word, NULL)) {
                     memset(scanned_word, 0, MAX_WORD_SIZE);
-                    while (iswspace(lexer->lookahead)) {
-                        skip(lexer);
-                    }
+                    skip_whitespace(lexer);
                 }
 
-                uint8_t index = -1;
-                bool res = scan_words(
-                    lexer,
-                    (const char[16][16]){"else", "in", "instanceof", "get", "set", "constructor", "by", "as", "where"},
-                    scanned_word, &index);
+                uint8_t index = KW_NONE;
+                bool res = scan_words(lexer, KEYWORDS, scanned_word, &index);
 
                 // If `CLASS_MEMBER_SEMI` is valid, we found a secondary constructor and so we want to insert a semi, OR
                 // we found a variable named constructor whose field is being accessed
-                if (index == 5) {
-                    while (iswspace(lexer->lookahead)) {
-                        skip(lexer);
-                    }
+                if (index == KW_CONSTRUCTOR) {
+                    skip_whitespace(lexer);
                     if (valid_symbols[CLASS_MEMBER_SEMI] || lexer->lookahead == '.' || lexer->lookahead == '=') {
                         return true;
                     }
                 }
                 // Ordinarily, we should not insert a semicolon if there is an `else` on the next line,
                 // except for when it's a 'when entry', which has a `->` after the `else`.
-                else if (index == 0) {
-                    while (iswspace(lexer->lookahead)) {
-                        skip(lexer);
-                    }
+                else if (index == KW_ELSE) {
+                    skip_whitespace(lexer);
                     if (lexer->lookahead == '-') {
                         skip(lexer);
                         if (lexer->lookahead == '>') {
@@ -279,15 +291,15 @@ bool tree_sitter_kotlin_external_scanner_scan(void *payload, TSLexer *lexer, con
                     }
                 }
                 // If `get` was found and the keyword is not valid, return a semi since it's being used as an identifier
-                else if (index == 3 && (!valid_symbols[GET] || lexer->lookahead == '[')) {
+                else if (index == KW_GET && (!valid_symbols[GET] || lexer->lookahead == '[')) {
                     return true;
                 }
                 // If `set` was found and the keyword is not valid, return a semi since it's being used as an identifier
-                else if (index == 4 && (!valid_symbols[SET] || lexer->lookahead == '[' || lexer->lookahead == '(' ||
-                                        lexer->lookahead == '.')) {
+                else if (index == KW_SET && (!valid_symbols[SET] || lexer->lookahead == '[' ||
+                                             lexer->lookahead == '(' || lexer->lookahead == '.')) {
                     if (lexer->lookahead == '(' && valid_symbols[SET]) {
                         // skip until the closing parenthesis
-                        while (lexer->lookahead != ')' && !lexer->eof(lexer)) {
+                        while (lexer->lookahead != ')' && !eof(lexer)) {
                             skip(lexer);
                         }
                         skip(lexer);
@@ -304,7 +316,7 @@ bool tree_sitter_kotlin_external_scanner_scan(void *payload, TSLexer *lexer, con
                 }
                 // If `in` was found and this specific external keyword is valid,
                 // return a semi since it's being used in a range test
-                else if (index == 1 && valid_symbols[IN]) {
+                else if (index == KW_IN && valid_symbols[IN]) {
                     return true;
                 }
                 return !res;
@@ -314,30 +326,15 @@ bool tree_sitter_kotlin_external_scanner_scan(void *payload, TSLexer *lexer, con
                 return true;
             case '@':
                 if (valid_symbols[CONSTRUCTOR]) {
-                    // At EOF lookahead is 0, which is not whitespace, so this loop has to stop
-                    // at end of input as well -- otherwise skip() has nothing left to consume
-                    // and the condition stays true forever.
-                    while (!lexer->eof(lexer) && !iswspace(lexer->lookahead)) {
+                    while (!eof(lexer) && !iswspace(lexer->lookahead)) {
                         skip(lexer);
                     }
-                    while (iswspace(lexer->lookahead)) {
-                        skip(lexer);
-                    }
-                    char ctor[12] = "constructor";
-                    for (uint8_t i = 0; i < 11; i++) {
-                        if (lexer->lookahead != ctor[i]) {
-                            return true;
-                        }
-                        skip(lexer);
-                    }
-                    return false;
+                    skip_whitespace(lexer);
+                    return !scan_word(lexer, "constructor");
                 }
                 if (valid_symbols[GET] || valid_symbols[SET]) {
                     bool saw_paren = false;
-                    // Same EOF guard as above: at end of input lookahead is neither '\n' nor
-                    // whitespace, so neither arm of this condition can end the loop.
-                    while (!lexer->eof(lexer) &&
-                           (saw_paren ? lexer->lookahead != '\n' : !iswspace(lexer->lookahead))) {
+                    while (!eof(lexer) && (saw_paren ? lexer->lookahead != '\n' : !iswspace(lexer->lookahead))) {
                         skip(lexer);
                         if (lexer->lookahead == '(') {
                             saw_paren = true;
@@ -346,9 +343,7 @@ bool tree_sitter_kotlin_external_scanner_scan(void *payload, TSLexer *lexer, con
                             saw_paren = false;
                         }
                     }
-                    while (iswspace(lexer->lookahead)) {
-                        skip(lexer);
-                    }
+                    skip_whitespace(lexer);
                     if (lexer->lookahead == '/') {
                         return true;
                     }
@@ -361,9 +356,7 @@ bool tree_sitter_kotlin_external_scanner_scan(void *payload, TSLexer *lexer, con
         }
     }
 
-    while (iswspace(lexer->lookahead)) {
-        skip(lexer);
-    }
+    skip_whitespace(lexer);
 
     if (valid_symbols[NOT_IS]) {
         if (lexer->lookahead == '!') {
@@ -395,14 +388,10 @@ bool tree_sitter_kotlin_external_scanner_scan(void *payload, TSLexer *lexer, con
 
 q_dot_from_semi:
     if (valid_symbols[Q_DOT]) {
-        while (iswspace(lexer->lookahead)) {
-            skip(lexer);
-        }
+        skip_whitespace(lexer);
         if (lexer->lookahead == '?') {
             advance(lexer);
-            while (iswspace(lexer->lookahead)) {
-                skip(lexer);
-            }
+            skip_whitespace(lexer);
             if (lexer->lookahead == '.') {
                 advance(lexer);
                 lexer->result_symbol = Q_DOT;
