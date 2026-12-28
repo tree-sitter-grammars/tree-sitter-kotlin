@@ -3,19 +3,9 @@ name: CI
 on:
   push:
     branches: [master]
-    paths:
-      - grammar.js
-      - src/**
-      - test/**
-      - bindings/**
-      - binding.gyp
   pull_request:
-    paths:
-      - grammar.js
-      - src/**
-      - test/**
-      - bindings/**
-      - binding.gyp
+    branches: [master]
+  workflow_dispatch:
 
 concurrency:
   group: ${{github.workflow}}-${{github.ref}}
@@ -28,30 +18,67 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-14]
+        os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - name: Set up repository
+        uses: actions/checkout@v7
+
       - name: Set up tree-sitter
-        uses: tree-sitter/setup-action/cli@v1
+        uses: tree-sitter/setup-action/cli@v2
+
       - name: Run tests
-        uses: tree-sitter/parser-test-action@v2
+        uses: tree-sitter/parser-test-action@v3
+
+      - name: Set up examples (ktlint)
+        uses: actions/checkout@v7
         with:
-          test-rust: true
-          test-node: true
-          test-python: true
-          test-go: true
-          test-swift: true
-      - name: Set up examples
-        run: |-
-          git clone https://github.com/pinterest/ktlint            examples/ktlint --single-branch --depth=1 --filter=blob:none
-          git clone https://github.com/intellij-rust/intellij-rust examples/intellij-rust --single-branch --depth=1 --filter=blob:none
-          git clone https://github.com/libre-tube/LibreTube        examples/LibreTube --single-branch --depth=1 --filter=blob:none
-          git clone https://github.com/mockk/mockk                 examples/mockk --single-branch --depth=1 --filter=blob:none
-          git clone https://github.com/oss-review-toolkit/ort      examples/ort --single-branch --depth=1 --filter=blob:none
-          git clone https://github.com/getsentry/sentry-java       examples/sentry-java --single-branch --depth=1 --filter=blob:none
+          repository: pinterest/ktlint
+          ref: 61eec00b066c063bc4e73f1cd4a61704fa26a409
+          path: examples/ktlint
+          filter: blob:none
+
+      - name: Set up examples (intellij-rust)
+        uses: actions/checkout@v7
+        with:
+          repository: intellij-rust/intellij-rust
+          ref: c6657c02bb62075bf7b7ceb84d000f93dda34dc1
+          path: examples/intellij-rust
+          filter: blob:none
+
+      - name: Set up examples (LibreTube)
+        uses: actions/checkout@v7
+        with:
+          repository: libre-tube/LibreTube
+          ref: 98ac53193e8d82da5737cbbb3afec4a4b0d6f15b
+          path: examples/LibreTube
+          filter: blob:none
+
+      - name: Set up examples (mockk)
+        uses: actions/checkout@v7
+        with:
+          repository: mockk/mockk
+          ref: 3f2c5ce776e5dc06c50114d0306da8bbcd5af85a
+          path: examples/mockk
+          filter: blob:none
+
+      - name: Set up examples (ort)
+        uses: actions/checkout@v7
+        with:
+          repository: oss-review-toolkit/ort
+          ref: dfd02923a772951158b2cf95ba35485ce7745b2f
+          path: examples/ort
+          filter: blob:none
+
+      - name: Set up examples (sentry-java)
+        uses: actions/checkout@v7
+        with:
+          repository: getsentry/sentry-java
+          ref: 46f15971a5debffb6fb51ca76084eeb92a922257
+          path: examples/sentry-java
+          filter: blob:none
+
       - name: Parse examples
-        uses: tree-sitter/parse-action@v4
+        uses: tree-sitter/parse-action@v5
         with:
           files: |
             examples/**/*.kt
