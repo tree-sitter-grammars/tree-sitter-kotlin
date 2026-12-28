@@ -415,10 +415,8 @@ comment:
 
         bool after_star = false;
         unsigned nesting_depth = 1;
-        for (;;) {
+        while (!eof(lexer)) {
             switch (lexer->lookahead) {
-                case '\0':
-                    return false;
                 case '*':
                     advance(lexer);
                     after_star = true;
