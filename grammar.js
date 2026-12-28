@@ -18,7 +18,7 @@ const PREC = {
   UNARY: 14,
 };
 
-module.exports = grammar({
+export default grammar({
   name: 'kotlin',
 
   conflicts: $ => [
