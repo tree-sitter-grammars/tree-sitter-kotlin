@@ -1,6 +1,6 @@
 LANGUAGE_NAME := tree-sitter-kotlin
 HOMEPAGE_URL := https://github.com/tree-sitter-grammars/tree-sitter-kotlin
-VERSION := 1.1.0
+VERSION := 1.2.0
 DESCRIPTION := Kotlin grammar for tree-sitter
 
 # repository
