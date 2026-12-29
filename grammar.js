@@ -85,6 +85,9 @@ export default grammar({
     'set',
     // used to check if we can parse a comment
     '$',
+    // Let the scanner distinguish try continuations from calls to soft keywords.
+    'catch',
+    'finally',
   ],
 
   inline: $ => [
@@ -390,11 +393,13 @@ export default grammar({
       ')',
     )),
 
-    class_body: $ => seq(
+    // After an explicit delegation, the braces can also parse as a trailing
+    // lambda on the delegate. Prefer the class body when both parses succeed.
+    class_body: $ => prec.dynamic(1, seq(
       '{',
-      repeat(seq($.class_member_declaration, $._class_member_semi)),
+      optionalSep1($.class_member_declaration, $._class_member_semi),
       '}',
-    ),
+    )),
 
     class_member_declaration: $ => choice(
       $.declaration,
@@ -408,7 +413,7 @@ export default grammar({
       optionalCommaSep1($.enum_entry),
       optional(seq(
         ';',
-        repeat(seq($.class_member_declaration, $._class_member_semi)),
+        optionalSep1($.class_member_declaration, $._class_member_semi),
       )),
       '}',
     ),
