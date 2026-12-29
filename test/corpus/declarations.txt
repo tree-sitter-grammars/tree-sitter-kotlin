@@ -298,3 +298,221 @@ enum class Color2(val rgb: Int) {
         (function_value_parameters)
         (function_body
           (identifier))))))
+
+======================================================
+A final member can end directly before a closing brace
+======================================================
+
+interface I { fun read(): Int }
+class Box { val x = 1; fun read() = x}
+object Factory { fun create() {} }
+enum class Mode { A; fun code() = 0 }
+fun after() {}
+
+---
+
+(source_file
+  (class_declaration
+    (identifier)
+    (class_body
+      (function_declaration
+        (identifier)
+        (function_value_parameters)
+        (user_type
+          (identifier)))))
+  (class_declaration
+    (identifier)
+    (class_body
+      (property_declaration
+        (variable_declaration
+          (identifier))
+        (number_literal))
+      (function_declaration
+        (identifier)
+        (function_value_parameters)
+        (function_body
+          (identifier)))))
+  (object_declaration
+    (identifier)
+    (class_body
+      (function_declaration
+        (identifier)
+        (function_value_parameters)
+        (function_body
+          (block)))))
+  (class_declaration
+    (modifiers
+      (class_modifier))
+    (identifier)
+    (enum_class_body
+      (enum_entry
+        (identifier))
+      (function_declaration
+        (identifier)
+        (function_value_parameters)
+        (function_body
+          (number_literal)))))
+  (function_declaration
+    (identifier)
+    (function_value_parameters)
+    (function_body
+      (block))))
+
+=====================================================
+A comment can follow the last member of an enum entry
+=====================================================
+
+enum class Choice {
+    A { override fun value() = 1 /* last */ };
+    abstract fun value(): Int
+}
+
+---
+
+(source_file
+  (class_declaration
+    (modifiers
+      (class_modifier))
+    (identifier)
+    (enum_class_body
+      (enum_entry
+        (identifier)
+        (class_body
+          (function_declaration
+            (modifiers
+              (member_modifier))
+            (identifier)
+            (function_value_parameters)
+            (function_body
+              (number_literal)))
+          (block_comment)))
+      (function_declaration
+        (modifiers
+          (inheritance_modifier))
+        (identifier)
+        (function_value_parameters)
+        (user_type
+          (identifier))))))
+
+======================================
+Class bodies after explicit delegation
+======================================
+
+class Wrapper<T>(val d: I<T>) : I<T> by d {
+    val state = 1
+    fun read() = state
+}
+class Empty(d: I) : I by d {}
+class Made : I by factory() { fun read() = 1 }
+
+---
+
+(source_file
+  (class_declaration
+    (identifier)
+    (type_parameters
+      (type_parameter
+        (identifier)))
+    (primary_constructor
+      (class_parameters
+        (class_parameter
+          (identifier)
+          (user_type
+            (identifier)
+            (type_arguments
+              (type_projection
+                (user_type
+                  (identifier))))))))
+    (delegation_specifiers
+      (delegation_specifier
+        (explicit_delegation
+          (user_type
+            (identifier)
+            (type_arguments
+              (type_projection
+                (user_type
+                  (identifier)))))
+          (identifier))))
+    (class_body
+      (property_declaration
+        (variable_declaration
+          (identifier))
+        (number_literal))
+      (function_declaration
+        (identifier)
+        (function_value_parameters)
+        (function_body
+          (identifier)))))
+  (class_declaration
+    (identifier)
+    (primary_constructor
+      (class_parameters
+        (class_parameter
+          (identifier)
+          (user_type
+            (identifier)))))
+    (delegation_specifiers
+      (delegation_specifier
+        (explicit_delegation
+          (user_type
+            (identifier))
+          (identifier))))
+    (class_body))
+  (class_declaration
+    (identifier)
+    (delegation_specifiers
+      (delegation_specifier
+        (explicit_delegation
+          (user_type
+            (identifier))
+          (call_expression
+            (identifier)
+            (value_arguments)))))
+    (class_body
+      (function_declaration
+        (identifier)
+        (function_value_parameters)
+        (function_body
+          (number_literal))))))
+
+============================================================
+Delegation keeps a parenthesized call with a trailing lambda
+============================================================
+
+class Wrapped : I by (make { work() }) {
+    fun run() = 1
+}
+
+---
+
+(source_file
+  (class_declaration
+    (identifier)
+    (delegation_specifiers
+      (delegation_specifier
+        (explicit_delegation
+          (user_type
+            (identifier))
+          (parenthesized_expression
+            (call_expression
+              (identifier)
+              (annotated_lambda
+                (lambda_literal
+                  (call_expression
+                    (identifier)
+                    (value_arguments)))))))))
+    (class_body
+      (function_declaration
+        (identifier)
+        (function_value_parameters)
+        (function_body
+          (number_literal))))))
+
+================================================
+A separator is still required between properties
+:error
+================================================
+
+class Broken { val x = 1 val y = 2 }
+
+---

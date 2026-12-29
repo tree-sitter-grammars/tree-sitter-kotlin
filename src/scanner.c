@@ -15,6 +15,8 @@ enum TokenType {
     GET,
     SET,
     DOLLAR,
+    CATCH,
+    FINALLY,
 };
 
 // Soft keywords that decide whether a newline before them ends the statement; same order as `KEYWORDS`.
@@ -28,6 +30,8 @@ enum Keyword {
     KW_BY,
     KW_AS,
     KW_WHERE,
+    KW_CATCH,
+    KW_FINALLY,
     KW_NONE,
 };
 
@@ -35,7 +39,7 @@ enum Keyword {
 #define MAX_WORDS 16
 
 static const char KEYWORDS[MAX_WORDS][MAX_WORD_SIZE] = {
-    "else", "in", "instanceof", "get", "set", "constructor", "by", "as", "where",
+    "else", "in", "instanceof", "get", "set", "constructor", "by", "as", "where", "catch", "finally",
 };
 
 static const char MODIFIERS[MAX_WORDS][MAX_WORD_SIZE] = {
@@ -318,6 +322,14 @@ bool tree_sitter_kotlin_external_scanner_scan(void *payload, TSLexer *lexer, con
                 // return a semi since it's being used in a range test
                 else if (index == KW_IN && valid_symbols[IN]) {
                     return true;
+                }
+                // Only continue a try expression where another clause is valid.
+                // scan_words stops before digits, underscores, and (in the C
+                // locale) non-ASCII letters, which can all extend an identifier.
+                else if (index == KW_CATCH || index == KW_FINALLY) {
+                    const bool continues_identifier = lexer->lookahead == '_' || iswdigit(lexer->lookahead) ||
+                                                      (lexer->lookahead > 127 && !iswspace(lexer->lookahead));
+                    return continues_identifier || !valid_symbols[index == KW_CATCH ? CATCH : FINALLY];
                 }
                 return !res;
             case ';':

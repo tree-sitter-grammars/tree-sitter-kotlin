@@ -325,3 +325,174 @@ val x = 1
     (annotation
       (user_type
         (identifier)))))
+
+=============================================================
+Newlines before catch and finally continue the try expression
+=============================================================
+
+fun run() {
+    try {}
+    catch (e: First) {}
+    catch (e: Second) {}
+    finally { cleanup() }
+    after()
+}
+
+---
+
+(source_file
+  (function_declaration
+    (identifier)
+    (function_value_parameters)
+    (function_body
+      (block
+        (try_expression
+          (block)
+          (catch_block
+            (identifier)
+            (user_type
+              (identifier))
+            (block))
+          (catch_block
+            (identifier)
+            (user_type
+              (identifier))
+            (block))
+          (finally_block
+            (block
+              (call_expression
+                (identifier)
+                (value_arguments)))))
+        (call_expression
+          (identifier)
+          (value_arguments))))))
+
+===================================================================
+A finally clause after a single handler stays in the try expression
+===================================================================
+
+fun run() {
+    try {} catch (e: Exception) {}
+    // always close
+    finally { close() }
+}
+
+---
+
+(source_file
+  (function_declaration
+    (identifier)
+    (function_value_parameters)
+    (function_body
+      (block
+        (try_expression
+          (block)
+          (catch_block
+            (identifier)
+            (user_type
+              (identifier))
+            (block))
+          (line_comment)
+          (finally_block
+            (block
+              (call_expression
+                (identifier)
+                (value_arguments)))))))))
+
+===========================================
+Soft keywords outside a try can start calls
+===========================================
+
+fun run() {
+    before()
+    catch(1)
+    finally { close() }
+}
+
+---
+
+(source_file
+  (function_declaration
+    (identifier)
+    (function_value_parameters)
+    (function_body
+      (block
+        (call_expression
+          (identifier)
+          (value_arguments))
+        (call_expression
+          (identifier)
+          (value_arguments
+            (value_argument
+              (number_literal))))
+        (call_expression
+          (identifier)
+          (annotated_lambda
+            (lambda_literal
+              (call_expression
+                (identifier)
+                (value_arguments)))))))))
+
+=======================================================
+Longer identifiers after a handler start new statements
+=======================================================
+
+fun run() {
+    try {} catch (e: Exception) {}
+    catch_all()
+    try {} catch (e: Exception) {}
+    finally2()
+    try {} catch (e: Exception) {}
+    finallyÅ()
+}
+
+---
+
+(source_file
+  (function_declaration
+    (identifier)
+    (function_value_parameters)
+    (function_body
+      (block
+        (try_expression
+          (block)
+          (catch_block
+            (identifier)
+            (user_type
+              (identifier))
+            (block)))
+        (call_expression
+          (identifier)
+          (value_arguments))
+        (try_expression
+          (block)
+          (catch_block
+            (identifier)
+            (user_type
+              (identifier))
+            (block)))
+        (call_expression
+          (identifier)
+          (value_arguments))
+        (try_expression
+          (block)
+          (catch_block
+            (identifier)
+            (user_type
+              (identifier))
+            (block)))
+        (call_expression
+          (identifier)
+          (value_arguments))))))
+
+===========================================================
+A malformed finally clause after a handler is not a call
+:error
+===========================================================
+
+fun run() {
+    try {} catch (e: Exception) {}
+    finally(1)
+}
+
+---
