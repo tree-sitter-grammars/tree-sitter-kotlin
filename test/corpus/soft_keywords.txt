@@ -1,0 +1,640 @@
+===================================================
+An annotated delegate parameter can be named actual
+===================================================
+
+class D(@A actual: I) : I by actual {
+    override fun run() {}
+}
+class Next
+
+---
+
+(source_file
+  (class_declaration
+    (identifier)
+    (primary_constructor
+      (class_parameters
+        (class_parameter
+          (modifiers
+            (annotation
+              (user_type
+                (identifier))))
+          (identifier)
+          (user_type
+            (identifier)))))
+    (delegation_specifiers
+      (delegation_specifier
+        (explicit_delegation
+          (user_type
+            (identifier))
+          (identifier))))
+    (class_body
+      (function_declaration
+        (modifiers
+          (member_modifier))
+        (identifier)
+        (function_value_parameters)
+        (function_body
+          (block)))))
+  (class_declaration
+    (identifier)))
+
+=====================================================
+An anonymous object delegates to a local soft keyword
+=====================================================
+
+fun <T> wrap(): I<T> {
+    val actual = make()
+    val result = object : I<T> by /* delegate */ actual {
+        override fun run() { actual.run() }
+    }
+    return result
+}
+
+---
+
+(source_file
+  (function_declaration
+    (type_parameters
+      (type_parameter
+        (identifier)))
+    (identifier)
+    (function_value_parameters)
+    (user_type
+      (identifier)
+      (type_arguments
+        (type_projection
+          (user_type
+            (identifier)))))
+    (function_body
+      (block
+        (property_declaration
+          (variable_declaration
+            (identifier))
+          (call_expression
+            (identifier)
+            (value_arguments)))
+        (property_declaration
+          (variable_declaration
+            (identifier))
+          (object_literal
+            (delegation_specifiers
+              (delegation_specifier
+                (explicit_delegation
+                  (user_type
+                    (identifier)
+                    (type_arguments
+                      (type_projection
+                        (user_type
+                          (identifier)))))
+                  (block_comment)
+                  (identifier))))
+            (class_body
+              (function_declaration
+                (modifiers
+                  (member_modifier))
+                (identifier)
+                (function_value_parameters)
+                (function_body
+                  (block
+                    (call_expression
+                      (navigation_expression
+                        (identifier)
+                        (identifier))
+                      (value_arguments))))))))
+        (return_expression
+          (identifier))))))
+
+==========================================================
+A delegate named suspend ends before the class body at EOF
+==========================================================
+
+class D(suspend: I) : I by suspend {
+    override fun run() {}
+}
+
+---
+
+(source_file
+  (class_declaration
+    (identifier)
+    (primary_constructor
+      (class_parameters
+        (class_parameter
+          (identifier)
+          (user_type
+            (identifier)))))
+    (delegation_specifiers
+      (delegation_specifier
+        (explicit_delegation
+          (user_type
+            (identifier))
+          (identifier))))
+    (class_body
+      (function_declaration
+        (modifiers
+          (member_modifier))
+        (identifier)
+        (function_value_parameters)
+        (function_body
+          (block))))))
+
+================================================================
+Property delegates use identifiers and keep the following member
+================================================================
+
+class Example {
+    val answer by actual
+    val other by suspend
+    fun read() = answer
+}
+
+---
+
+(source_file
+  (class_declaration
+    (identifier)
+    (class_body
+      (property_declaration
+        (variable_declaration
+          (identifier))
+        (property_delegate
+          (identifier)))
+      (property_declaration
+        (variable_declaration
+          (identifier))
+        (property_delegate
+          (identifier)))
+      (function_declaration
+        (identifier)
+        (function_value_parameters)
+        (function_body
+          (identifier))))))
+
+====================================================
+Soft keywords can start statements and lambda bodies
+====================================================
+
+fun use(open: I, final: Int): Int {
+    open.run()
+    val inline = { final }
+    return inline()
+}
+
+---
+
+(source_file
+  (function_declaration
+    (identifier)
+    (function_value_parameters
+      (parameter
+        (identifier)
+        (user_type
+          (identifier)))
+      (parameter
+        (identifier)
+        (user_type
+          (identifier))))
+    (user_type
+      (identifier))
+    (function_body
+      (block
+        (call_expression
+          (navigation_expression
+            (identifier)
+            (identifier))
+          (value_arguments))
+        (property_declaration
+          (variable_declaration
+            (identifier))
+          (lambda_literal
+            (identifier)))
+        (return_expression
+          (call_expression
+            (identifier)
+            (value_arguments)))))))
+
+==================================================================
+Parameter modifiers and parameter names can have the same spelling
+==================================================================
+
+class Values(vararg data: Int)
+fun f(@A vararg: Int) = vararg
+inline fun g(noinline block: () -> Unit) = block()
+
+---
+
+(source_file
+  (class_declaration
+    (identifier)
+    (primary_constructor
+      (class_parameters
+        (class_parameter
+          (modifiers
+            (parameter_modifier))
+          (identifier)
+          (user_type
+            (identifier))))))
+  (function_declaration
+    (identifier)
+    (function_value_parameters
+      (parameter_modifiers
+        (annotation
+          (user_type
+            (identifier))))
+      (parameter
+        (identifier)
+        (user_type
+          (identifier))))
+    (function_body
+      (identifier)))
+  (function_declaration
+    (modifiers
+      (function_modifier))
+    (identifier)
+    (function_value_parameters
+      (parameter_modifiers
+        (parameter_modifier))
+      (parameter
+        (identifier)
+        (function_type
+          (function_type_parameters)
+          (user_type
+            (identifier)))))
+    (function_body
+      (call_expression
+        (identifier)
+        (value_arguments)))))
+
+===========================================
+Annotated declarations keep their modifiers
+===========================================
+
+@A
+open class C {
+    protected lateinit var value: I
+    final override fun run() {}
+}
+actual suspend fun f(g: suspend () -> Unit) = g()
+
+---
+
+(source_file
+  (class_declaration
+    (modifiers
+      (annotation
+        (user_type
+          (identifier)))
+      (inheritance_modifier))
+    (identifier)
+    (class_body
+      (property_declaration
+        (modifiers
+          (visibility_modifier)
+          (member_modifier))
+        (variable_declaration
+          (identifier)
+          (user_type
+            (identifier))))
+      (function_declaration
+        (modifiers
+          (inheritance_modifier)
+          (member_modifier))
+        (identifier)
+        (function_value_parameters)
+        (function_body
+          (block)))))
+  (function_declaration
+    (modifiers
+      (platform_modifier)
+      (function_modifier))
+    (identifier)
+    (function_value_parameters
+      (parameter
+        (identifier)
+        (function_type
+          (type_modifiers)
+          (function_type_parameters)
+          (user_type
+            (identifier)))))
+    (function_body
+      (call_expression
+        (identifier)
+        (value_arguments)))))
+
+=========================================================
+A parenthesized delegate call retains its trailing lambda
+=========================================================
+
+class D : I by (make { open() }) {
+    override fun run() {}
+}
+
+---
+
+(source_file
+  (class_declaration
+    (identifier)
+    (delegation_specifiers
+      (delegation_specifier
+        (explicit_delegation
+          (user_type
+            (identifier))
+          (parenthesized_expression
+            (call_expression
+              (identifier)
+              (annotated_lambda
+                (lambda_literal
+                  (call_expression
+                    (identifier)
+                    (value_arguments)))))))))
+    (class_body
+      (function_declaration
+        (modifiers
+          (member_modifier))
+        (identifier)
+        (function_value_parameters)
+        (function_body
+          (block))))))
+
+=======================================
+Escaped and Unicode names in delegation
+=======================================
+
+class D(δ: I) : I by
+    /* delegate */ δ
+class E(`class`: I) : I by `class`
+
+---
+
+(source_file
+  (class_declaration
+    (identifier)
+    (primary_constructor
+      (class_parameters
+        (class_parameter
+          (identifier)
+          (user_type
+            (identifier)))))
+    (delegation_specifiers
+      (delegation_specifier
+        (explicit_delegation
+          (user_type
+            (identifier))
+          (block_comment)
+          (identifier)))))
+  (class_declaration
+    (identifier)
+    (primary_constructor
+      (class_parameters
+        (class_parameter
+          (identifier)
+          (user_type
+            (identifier)))))
+    (delegation_specifiers
+      (delegation_specifier
+        (explicit_delegation
+          (user_type
+            (identifier))
+          (identifier))))))
+
+===============================================
+A class literal keeps its navigation expression
+===============================================
+
+fun I.kind() = this::class
+
+---
+
+(source_file
+  (function_declaration
+    (user_type
+      (identifier))
+    (identifier)
+    (function_value_parameters)
+    (function_body
+      (navigation_expression
+        (this_expression)
+        (identifier)))))
+
+============================================================
+A delegated extension property retains the receiver and name
+============================================================
+
+val I.answer by actual
+val String?.value get() = this
+
+---
+
+(source_file
+  (property_declaration
+    (user_type
+      (identifier))
+    (variable_declaration
+      (identifier))
+    (property_delegate
+      (identifier)))
+  (property_declaration
+    (nullable_type
+      (user_type
+        (identifier)))
+    (variable_declaration
+      (identifier))
+    (getter
+      (function_body
+        (this_expression)))))
+
+===================================
+A lambda can itself be the delegate
+===================================
+
+class D : () -> Unit by { work() }
+class Broken : Producer by {
+    override fun close() {}
+}
+
+---
+
+(source_file
+  (class_declaration
+    (identifier)
+    (delegation_specifiers
+      (delegation_specifier
+        (explicit_delegation
+          (function_type
+            (function_type_parameters)
+            (user_type
+              (identifier)))
+          (lambda_literal
+            (call_expression
+              (identifier)
+              (value_arguments)))))))
+  (class_declaration
+    (identifier)
+    (delegation_specifiers
+      (delegation_specifier
+        (explicit_delegation
+          (user_type
+            (identifier))
+          (lambda_literal
+            (function_declaration
+              (modifiers
+                (member_modifier))
+              (identifier)
+              (function_value_parameters)
+              (function_body
+                (block)))))))))
+
+=========================================
+An unfinished class body after a delegate
+=========================================
+
+class Broken(actual: Producer) : Producer by actual {
+
+---
+
+(source_file
+  (class_declaration
+    (identifier)
+    (primary_constructor
+      (class_parameters
+        (class_parameter
+          (identifier)
+          (user_type
+            (identifier)))))
+    (delegation_specifiers
+      (delegation_specifier
+        (explicit_delegation
+          (user_type
+            (identifier))
+          (identifier)))))
+  (ERROR))
+
+==================================
+A missing property delegate at EOF
+==================================
+
+val answer by
+
+---
+
+(source_file
+  (ERROR
+    (variable_declaration
+      (identifier))))
+
+==================================================
+A missing delegate does not swallow the next class
+==================================================
+
+val answer by
+class Next
+
+---
+
+(source_file
+  (ERROR
+    (variable_declaration
+      (identifier)))
+  (class_declaration
+    (identifier)))
+
+============================================================
+An annotation argument stays attached before a soft modifier
+============================================================
+
+@A(1)
+class C {}
+/** D */
+@A(1)
+private class D {}
+
+---
+
+(source_file
+  (class_declaration
+    (modifiers
+      (annotation
+        (constructor_invocation
+          (user_type
+            (identifier))
+          (value_arguments
+            (value_argument
+              (number_literal))))))
+    (identifier)
+    (class_body))
+  (block_comment)
+  (class_declaration
+    (modifiers
+      (annotation
+        (constructor_invocation
+          (user_type
+            (identifier))
+          (value_arguments
+            (value_argument
+              (number_literal)))))
+      (visibility_modifier))
+    (identifier)
+    (class_body)))
+
+===============================================
+A newline can separate a modifier from its class
+===============================================
+
+private
+class Factory
+
+internal
+data class Holder(val value: Int)
+
+---
+
+(source_file
+  (class_declaration
+    (modifiers
+      (visibility_modifier))
+    (identifier))
+  (class_declaration
+    (modifiers
+      (visibility_modifier)
+      (class_modifier))
+    (identifier)
+    (primary_constructor
+      (class_parameters
+        (class_parameter
+          (identifier)
+          (user_type
+            (identifier)))))))
+
+=======================================================
+A soft name can end a statement before a new declaration
+=======================================================
+
+val answer by actual
+class Next
+fun run(private: Int) {
+    private; class Local
+}
+
+---
+
+(source_file
+  (property_declaration
+    (variable_declaration
+      (identifier))
+    (property_delegate
+      (identifier)))
+  (class_declaration
+    (identifier))
+  (function_declaration
+    (identifier)
+    (function_value_parameters
+      (parameter
+        (identifier)
+        (user_type
+          (identifier))))
+    (function_body
+      (block
+        (identifier)
+        (class_declaration
+          (identifier))))))

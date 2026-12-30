@@ -5,6 +5,7 @@
 
 enum TokenType {
     SEMI,
+    NEWLINE,
     CLASS_MEMBER_SEMI,
     BLOCK_COMMENT,
     NOT_IS,
@@ -201,6 +202,11 @@ bool tree_sitter_kotlin_external_scanner_scan(void *payload, TSLexer *lexer, con
             }
         }
 
+        // A newline after e.g. "private" may separate a modifier from
+        // its declaration. An explicit semicolon always ends a statement.
+        if (valid_symbols[SEMI] && valid_symbols[NEWLINE] && lexer->lookahead != ';') {
+            lexer->result_symbol = NEWLINE;
+        }
         char scanned_word[MAX_WORD_SIZE] = {0};
     _switch:
         switch (lexer->lookahead) {

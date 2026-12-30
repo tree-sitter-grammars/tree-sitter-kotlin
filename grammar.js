@@ -41,6 +41,15 @@ export default grammar({
     [$.annotated_expression, $.type_modifiers, $.when_subject],
     [$.annotated_expression, $.type_modifiers, $.modifiers],
     [$.parameter_modifiers, $.type_modifiers],
+    // After an annotation or modifier, the next soft keyword can be the
+    // parameter name. The colon resolves the end of the modifier list.
+    [$.parameter_modifiers],
+    [$.modifiers],
+
+    // At a statement boundary all three readings of 'suspend' can coexist.
+    [$.type_modifiers, $._suspend_identifier],
+    [$.function_modifier, $.type_modifiers, $._suspend_identifier],
+    [$.function_modifier, $._suspend_identifier],
     [$.function_modifier, $.type_modifiers],
     [$.function_modifier, $._reserved_identifier],
     [$.variable_declaration, $.type_modifiers],
@@ -55,6 +64,10 @@ export default grammar({
     [$.class_modifier, $._reserved_identifier],
     [$.platform_modifier, $._reserved_identifier],
     [$.property_modifier, $._reserved_identifier],
+    [$.inheritance_modifier, $._reserved_identifier],
+    [$.member_modifier, $._reserved_identifier],
+    [$.visibility_modifier, $._reserved_identifier],
+    [$.parameter_modifier, $._reserved_identifier],
 
     [$.explicit_delegation, $.expression],
     [$.qualified_identifier],
@@ -73,6 +86,7 @@ export default grammar({
 
   externals: $ => [
     $._semi,
+    $._newline,
     $._class_member_semi,
     $.block_comment,
     $._not_is,
@@ -89,6 +103,7 @@ export default grammar({
 
   inline: $ => [
     $._statements,
+    $._statement_end,
     $._identifier,
   ],
 
@@ -109,13 +124,22 @@ export default grammar({
 
   word: $ => $.identifier,
 
+  // Do not read 'class' in '@A open class C' as an infix function and
+  // explore the entire body as a lambda. Keep this::class in navigation.
+  // After 'by', a declaration starter cannot supply a missing expression.
+  reserved: {
+    global: _ => ['class', 'interface'],
+    member: _ => [],
+    expression: _ => ['class', 'interface', 'val', 'var', 'typealias'],
+  },
+
   rules: {
     source_file: $ => seq(
       optional($.shebang),
       repeat($.file_annotation),
       optional($.package_header),
       repeat($.import),
-      repeat(seq($.statement, $._semi)),
+      repeat(seq($.statement, $._statement_end)),
     ),
 
     file_annotation: $ => seq(
@@ -126,7 +150,7 @@ export default grammar({
         seq('[', repeat1($._unescaped_annotation), ']'),
         $._unescaped_annotation,
       ),
-      $._semi,
+      $._statement_end,
 
     ),
 
@@ -177,7 +201,9 @@ export default grammar({
       optional($.modifiers),
       choice('val', 'var'),
       optional($.type_parameters),
-      optional(seq($._receiver_type, optional('.'))),
+      // Without the dot, recovery can reinterpret 'val answer by' as
+      // receiver 'answer' and property name 'by' after an incremental edit.
+      optional(seq($._receiver_type, '.')),
       choice($.variable_declaration, $.multi_variable_declaration),
       optional($.type_constraints),
       optional(choice(
@@ -390,11 +416,13 @@ export default grammar({
       ')',
     )),
 
-    class_body: $ => seq(
+    // After 'by name', prefer a complete class body over a trailing lambda
+    // when both parse. A parenthesized delegate can still contain a lambda.
+    class_body: $ => prec.dynamic(1, seq(
       '{',
       repeat(seq($.class_member_declaration, $._class_member_semi)),
       '}',
-    ),
+    )),
 
     class_member_declaration: $ => choice(
       $.declaration,
@@ -432,10 +460,13 @@ export default grammar({
       $.expression,
     ),
 
+    // Only an implicit newline can also continue a modifier list.
+    _statement_end: $ => choice($._semi, $._newline),
+
     _statements: $ => seq(
       $.statement,
-      repeat(seq($._semi, $.statement)),
-      optional($._semi),
+      repeat(seq($._statement_end, $.statement)),
+      optional($._statement_end),
     ),
 
     statement: $ => choice(
@@ -447,16 +478,25 @@ export default grammar({
       $.expression,
     ),
 
-    modifiers: $ => prec.right(repeat1(choice(
+    // Prefer a completed modifier list over reading its words as identifiers
+    // in an infix expression, e.g. '@A inline fun f() {}'.
+    modifiers: $ => prec.dynamic(1, repeat1(choice(
       $.annotation,
-      $.class_modifier,
-      $.member_modifier,
-      $.function_modifier,
-      $.property_modifier,
-      $.visibility_modifier,
-      $.inheritance_modifier,
-      $.parameter_modifier,
-      $.platform_modifier,
+      // A soft modifier can also end an expression. Keep both parses
+      // across a newline until we see whether a declaration follows.
+      seq(
+        choice(
+          $.class_modifier,
+          $.member_modifier,
+          $.function_modifier,
+          $.property_modifier,
+          $.visibility_modifier,
+          $.inheritance_modifier,
+          $.parameter_modifier,
+          $.platform_modifier,
+        ),
+        optional($._newline),
+      ),
     ))),
 
     class_modifier: _ => choice(
@@ -558,7 +598,13 @@ export default grammar({
       ),
     ),
 
-    _simple_user_type: $ => prec.right(seq($._identifier, optional($.type_arguments))),
+    // A callable reference can start with a type in expression position.
+    // Keep the same hard keywords reserved on this path. Bare 'suspend'
+    // starts a type modifier here, not a simple type name.
+    _simple_user_type: $ => prec.right(seq(
+      choice(reserved('expression', $.identifier), $._reserved_identifier),
+      optional($.type_arguments),
+    )),
 
     nullable_type: $ => seq(
       optional($.type_modifiers),
@@ -628,7 +674,7 @@ export default grammar({
     ),
 
     primary_expression: $ => choice(
-      $._identifier,
+      reserved('expression', $._identifier),
       $.string_literal,
       $.multiline_string_literal,
       $.character_literal,
@@ -670,7 +716,10 @@ export default grammar({
       ),
     )),
 
-    annotated_expression: $ => seq($.annotation, $.expression),
+    // Both readings of '@A(1) private class C' can contain modifiers.
+    // Prefer attaching the annotation to the declaration over splitting
+    // off '@A(1)' as an expression.
+    annotated_expression: $ => prec.dynamic(-1, seq($.annotation, $.expression)),
 
     labeled_expression: $ => seq($.label, $.expression),
 
@@ -754,7 +803,7 @@ export default grammar({
     lambda_literal: $ => seq(
       '{',
       optional(seq(optional($.lambda_parameters), '->')),
-      optionalSep1($.statement, $._semi),
+      optionalSep1($.statement, $._statement_end),
       '}',
     ),
 
@@ -857,7 +906,7 @@ export default grammar({
       ),
       '->',
       choice($.block, $.statement),
-      optional($._semi),
+      optional($._statement_end),
     ),
 
     _when_condition: $ => choice(
@@ -930,7 +979,7 @@ export default grammar({
     navigation_expression: $ => prec(PREC.CALL, seq(
       $.expression,
       choice('.', alias($._q_dot, '?.'), '::'),
-      $.identifier,
+      reserved('member', $.identifier),
     )),
 
     object_literal: $ => seq(
@@ -1038,30 +1087,49 @@ export default grammar({
 
     label: _ => token(/[a-zA-Z_][a-zA-Z_0-9]*@/),
 
-    _identifier: $ => choice($.identifier, $._reserved_identifier),
+    _identifier: $ => choice($.identifier, $._reserved_identifier, $._suspend_identifier),
+
+    _suspend_identifier: $ => alias('suspend', $.identifier),
 
     identifier: _ => token(choice(
       /[\p{L}_][\p{L}_\p{Nd}]*/u,
       /`[^\r\n`]+`/,
     )),
 
-    _reserved_identifier: $ => prec.dynamic(1, alias(
+    _reserved_identifier: $ => alias(
       choice(
+        'abstract',
         'actual',
         'annotation',
-        'constructor',
         'const',
+        'constructor',
+        'crossinline',
         'data',
         'enum',
         'expect',
-        'inner',
+        'external',
+        'final',
         'get',
-        'set',
+        'infix',
+        'inline',
+        'inner',
+        'internal',
+        'lateinit',
+        'noinline',
+        'open',
         'operator',
+        'override',
+        'private',
+        'protected',
+        'public',
+        'sealed',
+        'set',
+        'tailrec',
         'value',
+        'vararg',
       ),
       $.identifier,
-    )),
+    ),
 
     shebang: _ => /#!.*/,
 
