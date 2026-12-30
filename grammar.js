@@ -86,6 +86,7 @@ export default grammar({
 
   externals: $ => [
     $._semi,
+    $._newline,
     $._class_member_semi,
     $.block_comment,
     $._not_is,
@@ -102,6 +103,7 @@ export default grammar({
 
   inline: $ => [
     $._statements,
+    $._statement_end,
     $._identifier,
   ],
 
@@ -137,7 +139,7 @@ export default grammar({
       repeat($.file_annotation),
       optional($.package_header),
       repeat($.import),
-      repeat(seq($.statement, $._semi)),
+      repeat(seq($.statement, $._statement_end)),
     ),
 
     file_annotation: $ => seq(
@@ -148,7 +150,7 @@ export default grammar({
         seq('[', repeat1($._unescaped_annotation), ']'),
         $._unescaped_annotation,
       ),
-      $._semi,
+      $._statement_end,
 
     ),
 
@@ -458,10 +460,13 @@ export default grammar({
       $.expression,
     ),
 
+    // Only an implicit newline can also continue a modifier list.
+    _statement_end: $ => choice($._semi, $._newline),
+
     _statements: $ => seq(
       $.statement,
-      repeat(seq($._semi, $.statement)),
-      optional($._semi),
+      repeat(seq($._statement_end, $.statement)),
+      optional($._statement_end),
     ),
 
     statement: $ => choice(
@@ -477,14 +482,21 @@ export default grammar({
     // in an infix expression, e.g. '@A inline fun f() {}'.
     modifiers: $ => prec.dynamic(1, repeat1(choice(
       $.annotation,
-      $.class_modifier,
-      $.member_modifier,
-      $.function_modifier,
-      $.property_modifier,
-      $.visibility_modifier,
-      $.inheritance_modifier,
-      $.parameter_modifier,
-      $.platform_modifier,
+      // A soft modifier can also end an expression. Keep both parses
+      // across a newline until we see whether a declaration follows.
+      seq(
+        choice(
+          $.class_modifier,
+          $.member_modifier,
+          $.function_modifier,
+          $.property_modifier,
+          $.visibility_modifier,
+          $.inheritance_modifier,
+          $.parameter_modifier,
+          $.platform_modifier,
+        ),
+        optional($._newline),
+      ),
     ))),
 
     class_modifier: _ => choice(
@@ -791,7 +803,7 @@ export default grammar({
     lambda_literal: $ => seq(
       '{',
       optional(seq(optional($.lambda_parameters), '->')),
-      optionalSep1($.statement, $._semi),
+      optionalSep1($.statement, $._statement_end),
       '}',
     ),
 
@@ -894,7 +906,7 @@ export default grammar({
       ),
       '->',
       choice($.block, $.statement),
-      optional($._semi),
+      optional($._statement_end),
     ),
 
     _when_condition: $ => choice(

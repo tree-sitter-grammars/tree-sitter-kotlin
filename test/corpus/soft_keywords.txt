@@ -576,3 +576,65 @@ private class D {}
       (visibility_modifier))
     (identifier)
     (class_body)))
+
+===============================================
+A newline can separate a modifier from its class
+===============================================
+
+private
+class Factory
+
+internal
+data class Holder(val value: Int)
+
+---
+
+(source_file
+  (class_declaration
+    (modifiers
+      (visibility_modifier))
+    (identifier))
+  (class_declaration
+    (modifiers
+      (visibility_modifier)
+      (class_modifier))
+    (identifier)
+    (primary_constructor
+      (class_parameters
+        (class_parameter
+          (identifier)
+          (user_type
+            (identifier)))))))
+
+=======================================================
+A soft name can end a statement before a new declaration
+=======================================================
+
+val answer by actual
+class Next
+fun run(private: Int) {
+    private; class Local
+}
+
+---
+
+(source_file
+  (property_declaration
+    (variable_declaration
+      (identifier))
+    (property_delegate
+      (identifier)))
+  (class_declaration
+    (identifier))
+  (function_declaration
+    (identifier)
+    (function_value_parameters
+      (parameter
+        (identifier)
+        (user_type
+          (identifier))))
+    (function_body
+      (block
+        (identifier)
+        (class_declaration
+          (identifier))))))

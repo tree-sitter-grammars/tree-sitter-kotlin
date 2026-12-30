@@ -55,7 +55,7 @@
               },
               {
                 "type": "SYMBOL",
-                "name": "_semi"
+                "name": "_statement_end"
               }
             ]
           }
@@ -108,7 +108,7 @@
         },
         {
           "type": "SYMBOL",
-          "name": "_semi"
+          "name": "_statement_end"
         }
       ]
     },
@@ -2373,6 +2373,19 @@
         }
       ]
     },
+    "_statement_end": {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "_semi"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_newline"
+        }
+      ]
+    },
     "_statements": {
       "type": "SEQ",
       "members": [
@@ -2387,7 +2400,7 @@
             "members": [
               {
                 "type": "SYMBOL",
-                "name": "_semi"
+                "name": "_statement_end"
               },
               {
                 "type": "SYMBOL",
@@ -2401,7 +2414,7 @@
           "members": [
             {
               "type": "SYMBOL",
-              "name": "_semi"
+              "name": "_statement_end"
             },
             {
               "type": "BLANK"
@@ -2452,36 +2465,58 @@
               "name": "annotation"
             },
             {
-              "type": "SYMBOL",
-              "name": "class_modifier"
-            },
-            {
-              "type": "SYMBOL",
-              "name": "member_modifier"
-            },
-            {
-              "type": "SYMBOL",
-              "name": "function_modifier"
-            },
-            {
-              "type": "SYMBOL",
-              "name": "property_modifier"
-            },
-            {
-              "type": "SYMBOL",
-              "name": "visibility_modifier"
-            },
-            {
-              "type": "SYMBOL",
-              "name": "inheritance_modifier"
-            },
-            {
-              "type": "SYMBOL",
-              "name": "parameter_modifier"
-            },
-            {
-              "type": "SYMBOL",
-              "name": "platform_modifier"
+              "type": "SEQ",
+              "members": [
+                {
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "SYMBOL",
+                      "name": "class_modifier"
+                    },
+                    {
+                      "type": "SYMBOL",
+                      "name": "member_modifier"
+                    },
+                    {
+                      "type": "SYMBOL",
+                      "name": "function_modifier"
+                    },
+                    {
+                      "type": "SYMBOL",
+                      "name": "property_modifier"
+                    },
+                    {
+                      "type": "SYMBOL",
+                      "name": "visibility_modifier"
+                    },
+                    {
+                      "type": "SYMBOL",
+                      "name": "inheritance_modifier"
+                    },
+                    {
+                      "type": "SYMBOL",
+                      "name": "parameter_modifier"
+                    },
+                    {
+                      "type": "SYMBOL",
+                      "name": "platform_modifier"
+                    }
+                  ]
+                },
+                {
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "SYMBOL",
+                      "name": "_newline"
+                    },
+                    {
+                      "type": "BLANK"
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -4393,7 +4428,7 @@
                     "members": [
                       {
                         "type": "SYMBOL",
-                        "name": "_semi"
+                        "name": "_statement_end"
                       },
                       {
                         "type": "SYMBOL",
@@ -4407,7 +4442,7 @@
                   "members": [
                     {
                       "type": "SYMBOL",
-                      "name": "_semi"
+                      "name": "_statement_end"
                     },
                     {
                       "type": "BLANK"
@@ -5078,7 +5113,7 @@
           "members": [
             {
               "type": "SYMBOL",
-              "name": "_semi"
+              "name": "_statement_end"
             },
             {
               "type": "BLANK"
@@ -6523,6 +6558,10 @@
     },
     {
       "type": "SYMBOL",
+      "name": "_newline"
+    },
+    {
+      "type": "SYMBOL",
       "name": "_class_member_semi"
     },
     {
@@ -6564,6 +6603,7 @@
   ],
   "inline": [
     "_statements",
+    "_statement_end",
     "_identifier"
   ],
   "supertypes": [
