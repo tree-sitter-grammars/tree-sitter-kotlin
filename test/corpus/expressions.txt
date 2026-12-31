@@ -139,6 +139,116 @@ val operator = Operator()
       (value_arguments))))
 
 ==========================
+Open as an identifier
+==========================
+
+fun f() {
+  var open = false
+  open = true
+  open(1)
+  open.value += 1
+  g { open -> h(open) }
+}
+
+fun g() = when (x) {
+  1 -> open
+  else -> open()
+}
+
+---
+
+(source_file
+  (function_declaration
+    (identifier)
+    (function_value_parameters)
+    (function_body
+      (block
+        (property_declaration
+          (variable_declaration
+            (identifier))
+          (identifier))
+        (assignment
+          (identifier)
+          (identifier))
+        (call_expression
+          (identifier)
+          (value_arguments
+            (value_argument
+              (number_literal))))
+        (assignment
+          (navigation_expression
+            (identifier)
+            (identifier))
+          (number_literal))
+        (call_expression
+          (identifier)
+          (annotated_lambda
+            (lambda_literal
+              (lambda_parameters
+                (variable_declaration
+                  (identifier)))
+              (call_expression
+                (identifier)
+                (value_arguments
+                  (value_argument
+                    (identifier))))))))))
+  (function_declaration
+    (identifier)
+    (function_value_parameters)
+    (function_body
+      (when_expression
+        (when_subject
+          (identifier))
+        (when_entry
+          (number_literal)
+          (identifier))
+        (when_entry
+          (call_expression
+            (identifier)
+            (value_arguments)))))))
+
+==========================
+Open as a modifier
+==========================
+
+@A open class B {
+  open
+  fun f() {}
+}
+
+@A
+open fun g() {}
+
+---
+
+(source_file
+  (class_declaration
+    (modifiers
+      (annotation
+        (user_type
+          (identifier)))
+      (inheritance_modifier))
+    (identifier)
+    (class_body
+      (function_declaration
+        (modifiers
+          (inheritance_modifier))
+        (identifier)
+        (function_value_parameters)
+        (function_body
+          (block)))))
+  (function_declaration
+    (modifiers
+      (annotation
+        (user_type
+          (identifier)))
+      (inheritance_modifier))
+    (identifier)
+    (function_value_parameters)
+    (function_body
+      (block))))
+
+==========================
 Comments and Strings
 ==========================
 

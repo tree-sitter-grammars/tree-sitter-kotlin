@@ -6116,66 +6116,84 @@
       }
     },
     "_reserved_identifier": {
-      "type": "PREC_DYNAMIC",
-      "value": 1,
-      "content": {
-        "type": "ALIAS",
-        "content": {
-          "type": "CHOICE",
-          "members": [
-            {
-              "type": "STRING",
-              "value": "actual"
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "PREC_DYNAMIC",
+          "value": 1,
+          "content": {
+            "type": "ALIAS",
+            "content": {
+              "type": "CHOICE",
+              "members": [
+                {
+                  "type": "STRING",
+                  "value": "actual"
+                },
+                {
+                  "type": "STRING",
+                  "value": "annotation"
+                },
+                {
+                  "type": "STRING",
+                  "value": "constructor"
+                },
+                {
+                  "type": "STRING",
+                  "value": "const"
+                },
+                {
+                  "type": "STRING",
+                  "value": "data"
+                },
+                {
+                  "type": "STRING",
+                  "value": "enum"
+                },
+                {
+                  "type": "STRING",
+                  "value": "expect"
+                },
+                {
+                  "type": "STRING",
+                  "value": "inner"
+                },
+                {
+                  "type": "STRING",
+                  "value": "get"
+                },
+                {
+                  "type": "STRING",
+                  "value": "set"
+                },
+                {
+                  "type": "STRING",
+                  "value": "operator"
+                },
+                {
+                  "type": "STRING",
+                  "value": "value"
+                }
+              ]
             },
-            {
-              "type": "STRING",
-              "value": "annotation"
-            },
-            {
-              "type": "STRING",
-              "value": "constructor"
-            },
-            {
-              "type": "STRING",
-              "value": "const"
-            },
-            {
-              "type": "STRING",
-              "value": "data"
-            },
-            {
-              "type": "STRING",
-              "value": "enum"
-            },
-            {
-              "type": "STRING",
-              "value": "expect"
-            },
-            {
-              "type": "STRING",
-              "value": "inner"
-            },
-            {
-              "type": "STRING",
-              "value": "get"
-            },
-            {
-              "type": "STRING",
-              "value": "set"
-            },
-            {
-              "type": "STRING",
-              "value": "operator"
-            },
-            {
-              "type": "STRING",
-              "value": "value"
-            }
-          ]
+            "named": true,
+            "value": "identifier"
+          }
         },
-        "named": true,
-        "value": "identifier"
-      }
+        {
+          "type": "PREC_DYNAMIC",
+          "value": -1,
+          "content": {
+            "type": "ALIAS",
+            "content": {
+              "type": "STRING",
+              "value": "open"
+            },
+            "named": true,
+            "value": "identifier"
+          }
+        }
+      ]
     },
     "shebang": {
       "type": "PATTERN",
@@ -6325,6 +6343,10 @@
     ],
     [
       "property_modifier",
+      "_reserved_identifier"
+    ],
+    [
+      "inheritance_modifier",
       "_reserved_identifier"
     ],
     [
