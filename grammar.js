@@ -55,6 +55,7 @@ export default grammar({
     [$.class_modifier, $._reserved_identifier],
     [$.platform_modifier, $._reserved_identifier],
     [$.property_modifier, $._reserved_identifier],
+    [$.inheritance_modifier, $._reserved_identifier],
 
     [$.explicit_delegation, $.expression],
     [$.qualified_identifier],
@@ -1045,23 +1046,27 @@ export default grammar({
       /`[^\r\n`]+`/,
     )),
 
-    _reserved_identifier: $ => prec.dynamic(1, alias(
-      choice(
-        'actual',
-        'annotation',
-        'constructor',
-        'const',
-        'data',
-        'enum',
-        'expect',
-        'inner',
-        'get',
-        'set',
-        'operator',
-        'value',
-      ),
-      $.identifier,
-    )),
+    _reserved_identifier: $ => choice(
+      prec.dynamic(1, alias(
+        choice(
+          'actual',
+          'annotation',
+          'constructor',
+          'const',
+          'data',
+          'enum',
+          'expect',
+          'inner',
+          'get',
+          'set',
+          'operator',
+          'value',
+        ),
+        $.identifier,
+      )),
+      // Lower than the modifier, so that `@A open class B` still reads it as one.
+      prec.dynamic(-1, alias('open', $.identifier)),
+    ),
 
     shebang: _ => /#!.*/,
 
